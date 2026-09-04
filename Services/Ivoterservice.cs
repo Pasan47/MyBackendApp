@@ -6,8 +6,12 @@ namespace MyBackendApp.Services
     {
         Task<IEnumerable<VoterDTO>> GetAllVotersAsync();
         Task<VoterDTO?> GetVoterByIdAsync(int id);
-        Task<VoterDTO> CreateVoterAsync(VoterDTO voterDto);
+        Task<VoterDTO> CreateVoterAsync(CreateVoterDTO createVoterDto);
 
         Task<bool> UpdateVoterAsync(int id, VoterDTO voterDto);
+
+        Task<IEnumerable<VoterDTO>> GetPublicVoterDataForTimePeriodAsync(DateTime startDate, DateTime endDate);
+
+        Task UpdateVoterPessimisticAsync(int voterId);
     }
 }

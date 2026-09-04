@@ -5,11 +5,12 @@ using MyBackendApp.Models.Interfaces;
 using System.Security.AccessControl;
 namespace MyBackendApp.Models
 {
-    public class AppDbContext:Microsoft.EntityFrameworkCore.DbContext
+    public class AppDbContext:DbContext
     {
+       
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-        public DbSet<Models.Voter> Voters { get; set; }
+        public DbSet<Voter> Voters { get; set; }
 
         public DbSet<AuditLog> AuditLogs { get; set; }
 

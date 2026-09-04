@@ -8,14 +8,17 @@ namespace MyBackendApp.Services
     {
         private readonly AppDbContext _context;
 
-        public VoterService(AppDbContext context) => _context = context;
+        //private readonly ILogger<VoterService> _logger;
+
+        public VoterService(AppDbContext context) {
+            _context = context;
+        }
 
         // Mapping helper: Reuse this in Get methods
         private static VoterDTO MapToDto(Voter v) => new VoterDTO
         {
-            //Id = v.Id,
-            Name = v.FullName,
-            CreatedAt = v.CreatedAt // Added this to DTO
+            FullName = v.FullName,
+            CreatedAt = v.CreatedAt 
         };
 
         public async Task<IEnumerable<VoterDTO>> GetAllVotersAsync()
@@ -31,17 +34,18 @@ namespace MyBackendApp.Services
             return voter == null ? null : MapToDto(voter);
         }
 
-        public async Task<VoterDTO> CreateVoterAsync(VoterDTO voterDto)
+        public async Task<VoterDTO> CreateVoterAsync(CreateVoterDTO createVoterDto)
         {
-            var voter = new Voter { FullName = voterDto.Name };
+            var voter = new Voter { FullName = createVoterDto.FullName, Email = createVoterDto.Email };
 
-            // The DbContext override will automatically set CreatedAt
             _context.Voters.Add(voter);
             await _context.SaveChangesAsync();
-
-            //voterDto.Id = voter.Id;
-            voterDto.CreatedAt = voter.CreatedAt;
-            return voterDto;
+            return new VoterDTO
+            {
+                Id = voter.Id,             // This is now available!
+                FullName = voter.FullName,
+                CreatedAt = voter.CreatedAt
+            };
         }
 
         public async Task<bool> UpdateVoterAsync(int id, VoterDTO voterDto)
@@ -49,13 +53,39 @@ namespace MyBackendApp.Services
             var existingVoter = await _context.Voters.FindAsync(id);
             if (existingVoter == null) return false;
 
-            existingVoter.FullName = voterDto.Name;
+            existingVoter.FullName = voterDto.FullName;
 
             // DbContext will detect change and set UpdatedAt automatically
             await _context.SaveChangesAsync();
             return true;
         }
 
-        
+        public async Task<IEnumerable<VoterDTO>> GetPublicVoterDataForTimePeriodAsync(DateTime startDate, DateTime endDate)
+        {
+             var voters = await _context.Voters
+            .Where(v => v.CreatedAt >= startDate && v.CreatedAt <= endDate)
+            .ToListAsync();
+
+            return voters.Select(MapToDto);
+        }
+
+        public async Task UpdateVoterPessimisticAsync(int voterId)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var voter = await _context.Voters
+                .FromSqlInterpolated($"SELECT * FROM Voters WITH (UPDLOCK, ROWLOCK) WHERE Id = {voterId}")
+                .FirstOrDefaultAsync();
+
+            if (voter != null)
+            {
+                voter.FullName = "Updated Name";
+                await _context.SaveChangesAsync();
+            }
+
+            await transaction.CommitAsync(); // The lock is released here
+        }
+
+
     }
 }
